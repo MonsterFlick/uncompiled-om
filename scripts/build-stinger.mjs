@@ -10,8 +10,15 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const GLOBAL_NPM = 'C:\\Users\\Admin\\AppData\\Roaming\\npm\\node_modules';
-const puppeteer = require(path.join(GLOBAL_NPM, 'puppeteer'));
+const GLOBAL_NPM = process.env.APPDATA
+  ? path.join(process.env.APPDATA, 'npm', 'node_modules')
+  : 'C:\\Users\\om\\AppData\\Roaming\\npm\\node_modules';
+let puppeteer;
+try {
+  puppeteer = require('puppeteer');
+} catch {
+  puppeteer = require(path.join(GLOBAL_NPM, 'puppeteer'));
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,9 +38,13 @@ async function main() {
 
   console.log(`Rendering ${TOTAL_FRAMES} transparent stinger frames (1920x1080 @ ${FPS}fps)...`);
 
+  const chromePath = [
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  ].find((p) => fs.existsSync(p));
   const browser = await puppeteer.launch({
     headless: 'new',
-    executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    ...(chromePath ? { executablePath: chromePath } : {}),
     args: ['--no-sandbox', '--disable-setuid-sandbox'],
   });
 

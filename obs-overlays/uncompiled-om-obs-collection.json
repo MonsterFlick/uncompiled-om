@@ -1097,7 +1097,7 @@
             "id": "obs_stinger_transition",
             "name": "uncompiled · Pulse Wipe",
             "settings": {
-                "path": "D:/om/uncompiled-om/obs-overlays/stinger-transition.webm",
+                "path": "D:/uncompiled-om/obs-overlays/stinger-transition.webm",
                 "tp_type": 0,
                 "transition_point": 550,
                 "audio_fade_style": 0
