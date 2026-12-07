@@ -1,3 +1,7 @@
 node_modules/
+studio/node_modules/
+studio/.next/
+studio/.studio-state.json
+obs-overlays/.stinger-frames/
 .DS_Store
 Thumbs.db

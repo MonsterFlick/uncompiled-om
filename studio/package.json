@@ -1,0 +1,27 @@
+{
+  "name": "@uncompiled-om/studio",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -H 0.0.0.0 -p 3456",
+    "build": "next build",
+    "start": "next start -H 0.0.0.0 -p 3456"
+  },
+  "dependencies": {
+    "gsap": "^3.12.7",
+    "next": "^16.0.0",
+    "obs-websocket-js": "^5.0.6",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/ws": "^8.5.14",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.0"
+  }
+}

@@ -109,9 +109,29 @@ Add as **Browser Source** in OBS (`Width: 1920`, `Height: 1080`, `60 FPS`, **Loc
 
 ---
 
-## 6. Build Commands
+## 6. Next.js Live Stream Studio, Stinger & Social Generator
+
+### A. Next.js Stream Studio (`studio/`, Port `3456`)
+Run `npm run studio:dev` (or `npm run studio:build && npm run studio:start`) to launch the LAN-accessible Stream Studio on `http://0.0.0.0:3456`:
+- **Phone / PC Remote (`/dashboard`):** Displays your local Wi-Fi URL so you can control OBS scenes (`obs-websocket-js` v5), mic mute, game/title, countdown timer, uptime clock, 1-click lower-third shoutouts, live Kick chat, test alerts, and sponsors from your phone while gaming.
+- **Live SSE Browser Sources:** `/overlay/gameplay`, `/overlay/chatting`, `/overlay/status`, `/overlay/chat` (`504×702`), `/overlay/alerts`, plus webhook receiver `POST /api/kick/webhook`.
+
+### B. Alpha-Transparent OBS Stinger (`obs-overlays/stinger-transition.webm`)
+- `npm run build:stinger` renders `obs-overlays/stinger.html` into a `1920×1080` `60fps` VP9 alpha-transparent WebM (`yuva420p`).
+- In OBS Studio -> **Scene Transitions -> + Stinger**: select `obs-overlays/stinger-transition.webm` and set **Transition Point** to **`550 ms`**.
+
+### C. VOD Thumbnail & Going Live Story (`social/`)
+- `npm run build:social -- --game "Hollow Knight" --title "Part 1"` exports `social/output/vod-thumbnail-1280x720.png` and `social/output/going-live-story-1080x1920.png`.
+
+---
+
+## 7. Build Commands
 
 ```bash
 npm install
-npm run build:brand   # Rebuilds all outlined SVGs, 4K PNGs, ICO, Kick avatars, banners & panels
+npm run build:brand    # Rebuilds all outlined SVGs, 4K PNGs, ICO, Kick avatars, banners & panels
+npm run build:stinger  # Exports 60fps alpha-transparent stinger-transition.webm
+npm run build:social   # Exports 1280x720 VOD thumbnail & 1080x1920 Going Live story
+npm run studio:build   # Builds Next.js Stream Studio
+npm run studio:start   # Starts Stream Studio on http://0.0.0.0:3456
 ```

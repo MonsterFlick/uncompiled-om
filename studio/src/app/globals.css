@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  --uom-alabaster: #FAF8F5;
+  --uom-paper: #F4F1EA;
+  --uom-white: #FFFFFF;
+  --uom-lilac: #F3EEFF;
+  --uom-ink: #140E24;
+  --uom-ink-elevated: #1F1736;
+  --uom-charcoal: #554B66;
+  --uom-muted: #8A7FA0;
+  --uom-hairline: #E6DDF5;
+  --uom-hairline-dark: #2F244D;
+  --uom-royal-violet: #7C3AED;
+  --uom-deep-violet: #6D28D9;
+  --uom-purple-400: #A78BFA;
+  --uom-purple-300: #CEB5FD;
+  --uom-live: #10B981;
+}
+
+@theme inline {
+  --color-alabaster: var(--uom-alabaster);
+  --color-paper: var(--uom-paper);
+  --color-ink: var(--uom-ink);
+  --color-ink-elevated: var(--uom-ink-elevated);
+  --color-charcoal: var(--uom-charcoal);
+  --color-muted: var(--uom-muted);
+  --color-hairline: var(--uom-hairline);
+  --color-hairline-dark: var(--uom-hairline-dark);
+  --color-brand: var(--uom-royal-violet);
+  --color-brand-deep: var(--uom-deep-violet);
+  --color-brand-soft: var(--uom-purple-400);
+
+  --font-sans: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+}
+
+@keyframes uom-pulse {
+  0% { transform: scale(0.8); opacity: 0.75; }
+  75%, 100% { transform: scale(2.0); opacity: 0; }
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--uom-live);
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.live-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--uom-live);
+  opacity: 0.65;
+  animation: uom-pulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}

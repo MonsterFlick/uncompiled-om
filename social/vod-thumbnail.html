@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>uncompiled.om — VOD Thumbnail (1280x720)</title>
+  <link rel="stylesheet" href="../tokens/brand.tokens.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+    body {
+      width: 1280px; height: 720px; background: #140E24; color: #FAF8F5;
+      font-family: var(--font-sans); overflow: hidden; position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(167, 139, 250, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(167, 139, 250, 0.05) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+    .aura-tr {
+      position: absolute; top: -180px; right: -120px; width: 720px; height: 720px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(124, 58, 237, 0.28) 0%, transparent 68%);
+    }
+    .frame {
+      position: relative; z-index: 2; width: 1168px; height: 616px;
+      border-radius: 28px; border: 1.5px solid #2F244D;
+      background: rgba(31, 23, 54, 0.72);
+      padding: 56px 64px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; }
+    .brand { display: inline-flex; align-items: center; gap: 14px; }
+    .wm { font-size: 32px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+    .wm .dot { color: #A78BFA; }
+    .wm .om { font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: 1.12em; color: #A78BFA; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 10px 20px; border-radius: 9999px;
+      background: rgba(167, 139, 250, 0.12); border: 1px solid #2F244D;
+      font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+      letter-spacing: 0.14em; text-transform: uppercase; color: #CEB5FD;
+    }
+    .dot-live { width: 8px; height: 8px; border-radius: 50%; background: #10B981; }
+    .center { max-width: 960px; }
+    .game {
+      font-size: 84px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.02; color: #FAF8F5;
+    }
+    .title {
+      font-family: var(--font-serif); font-style: italic; font-weight: 400;
+      font-size: 76px; letter-spacing: -0.02em; line-height: 1.06; color: #A78BFA;
+      margin-top: 6px;
+    }
+    .bottom {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 22px; border-top: 1px solid #2F244D;
+      font-family: var(--font-mono); font-size: 14px; font-weight: 600;
+      letter-spacing: 0.08em; color: #8A7FA0;
+    }
+    .bottom strong { color: #FAF8F5; }
+  </style>
+</head>
+<body>
+  <div class="grid"></div>
+  <div class="aura-tr"></div>
+  <div class="frame">
+    <div class="top">
+      <div class="brand">
+        <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+          <rect x="13" y="24" width="7.5" height="22" rx="3.75" fill="#FAF8F5"/>
+          <rect x="25" y="13" width="7.5" height="38" rx="3.75" fill="#FAF8F5"/>
+          <rect x="37" y="21" width="7.5" height="26" rx="3.75" fill="#A78BFA"/>
+          <circle cx="51" cy="16" r="4.5" fill="#A78BFA"/>
+        </svg>
+        <span class="wm">uncompiled<span class="dot">.</span><span class="om">om</span></span>
+      </div>
+      <span class="pill"><span class="dot-live"></span><span id="badgeText">KICK VOD</span></span>
+    </div>
+    <div class="center">
+      <div class="game" id="gameText">Hollow Knight</div>
+      <div class="title" id="titleText">Late Night Session.</div>
+    </div>
+    <div class="bottom">
+      <span><strong>@UNCOMPILED.OM</strong> · KICK.COM/UNCOMPILED-OM</span>
+      <span>LIVE. UNEDITED. REAL TIME.</span>
+    </div>
+  </div>
+  <script>
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('game')) document.getElementById('gameText').textContent = q.get('game');
+    if (q.get('title')) document.getElementById('titleText').textContent = q.get('title');
+    if (q.get('badge')) document.getElementById('badgeText').textContent = q.get('badge');
+  </script>
+</body>
+</html>
