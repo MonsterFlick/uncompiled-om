@@ -1,0 +1,115 @@
+/**
+ * uncompiled.om — OBS Browser Source Shared Dual-Theme Base (1920x1080, 60fps)
+ * Supports ?theme=dark (default) and ?theme=light via data-theme="light|dark" on <html>
+ */
+
+@import url('../../tokens/brand.tokens.css');
+
+:root,
+[data-theme="dark"] {
+  --obs-bg: #140E24;
+  --obs-card: rgba(31, 23, 54, 0.88);
+  --obs-card-solid: #1F1736;
+  --obs-text: #FAF8F5;
+  --obs-text-muted: #8A7FA0;
+  --obs-accent: #A78BFA;
+  --obs-accent-strong: #7C3AED;
+  --obs-accent-soft: #CEB5FD;
+  --obs-border: #2F244D;
+  --obs-grid: rgba(167, 139, 250, 0.045);
+  --obs-aura: rgba(124, 58, 237, 0.22);
+  --obs-pill-bg: rgba(167, 139, 250, 0.10);
+  --obs-shadow: 0 18px 48px -12px rgba(10, 6, 20, 0.65), 0 0 0 1px #2F244D;
+}
+
+[data-theme="light"] {
+  --obs-bg: #FAF8F5;
+  --obs-card: rgba(255, 255, 255, 0.92);
+  --obs-card-solid: #FFFFFF;
+  --obs-text: #140E24;
+  --obs-text-muted: #554B66;
+  --obs-accent: #7C3AED;
+  --obs-accent-strong: #6D28D9;
+  --obs-accent-soft: #6D28D9;
+  --obs-border: #E6DDF5;
+  --obs-grid: rgba(124, 58, 237, 0.035);
+  --obs-aura: rgba(124, 58, 237, 0.11);
+  --obs-pill-bg: #F3EEFF;
+  --obs-shadow: 0 18px 44px -10px rgba(109, 40, 217, 0.14), 0 0 0 1px #E6DDF5;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+html, body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  color: var(--obs-text);
+  background: transparent;
+}
+
+/* Editorial Wordmark Span Lockup */
+.uom-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--obs-text);
+}
+
+.uom-wordmark .dot {
+  color: var(--obs-accent);
+  margin: 0 1px;
+}
+
+.uom-wordmark .om {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.12em;
+  letter-spacing: -0.01em;
+  color: var(--obs-accent);
+}
+
+/* Calm Broadcast Pulse Emblem */
+.uom-emblem-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.uom-pulse-svg .bar-primary { fill: var(--obs-text); }
+.uom-pulse-svg .bar-accent { fill: var(--obs-accent); }
+
+/* Live Pulse Dot */
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--uom-live);
+  position: relative;
+  flex-shrink: 0;
+}
+
+.live-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid var(--uom-live);
+  opacity: 0.65;
+  animation: uom-pulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes uom-pulse {
+  0% { transform: scale(0.8); opacity: 0.75; }
+  75%, 100% { transform: scale(2.0); opacity: 0; }
+}

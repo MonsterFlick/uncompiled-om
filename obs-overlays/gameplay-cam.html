@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <title>uncompiled.om — Gameplay + Cam OBS Overlay (1920x1080)</title>
+  <link rel="stylesheet" href="shared/overlay-base.css">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <script src="shared/stream-state.js"></script>
+  <style>
+    /* Full transparent 1920x1080 canvas so OBS Game Capture renders directly underneath */
+    body { position: relative; background: transparent; }
+
+    /* Subtle Outer Screen Corner Reticles */
+    .corner-tick {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .corner-tick.tl { top: 24px; left: 24px; border-top: 1.5px solid var(--obs-border); border-left: 1.5px solid var(--obs-border); border-top-left-radius: 6px; }
+    .corner-tick.tr { top: 24px; right: 24px; border-top: 1.5px solid var(--obs-border); border-right: 1.5px solid var(--obs-border); border-top-right-radius: 6px; }
+    .corner-tick.bl { bottom: 24px; left: 24px; border-bottom: 1.5px solid var(--obs-border); border-left: 1.5px solid var(--obs-border); border-bottom-left-radius: 6px; }
+    .corner-tick.br { bottom: 24px; right: 24px; border-bottom: 1.5px solid var(--obs-border); border-right: 1.5px solid var(--obs-border); border-bottom-right-radius: 6px; }
+
+    /* Top Floating Brand + Topic Pill */
+    .top-bar {
+      position: absolute;
+      top: 32px;
+      left: 44px;
+      right: 44px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 20px;
+      border-radius: 9999px;
+      background: var(--obs-card);
+      box-shadow: var(--obs-shadow);
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+    }
+
+    .brand-pill .uom-wordmark { font-size: 20px; }
+
+    .divider {
+      width: 1px;
+      height: 16px;
+      background: var(--obs-border);
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--obs-text);
+    }
+
+    .topic-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 22px;
+      border-radius: 9999px;
+      background: var(--obs-card);
+      box-shadow: var(--obs-shadow);
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+    }
+
+    .topic-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--obs-accent);
+      background: var(--obs-pill-bg);
+      padding: 4px 10px;
+      border-radius: 9999px;
+    }
+
+    .topic-text {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--obs-text);
+    }
+
+    /* Subtle GPU Shine Sweep inside Pills */
+    .shine {
+      position: absolute;
+      top: 0; left: -120%;
+      width: 70%; height: 100%;
+      background: linear-gradient(105deg, transparent 20%, rgba(167, 139, 250, 0.14) 50%, transparent 80%);
+      transform: skewX(-18deg);
+      pointer-events: none;
+    }
+
+    /* Animated 16:9 Webcam Frame (Interior 100% Transparent for OBS Camera Source) */
+    .cam-dock {
+      position: absolute;
+      width: 448px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      opacity: 0;
+    }
+
+    .cam-dock.pos-bl { bottom: 38px; left: 44px; }
+    .cam-dock.pos-br { bottom: 38px; right: 44px; }
+    .cam-dock.pos-tr { top: 96px; right: 44px; }
+
+    .cam-frame {
+      width: 448px;
+      height: 252px; /* Exact 16:9 */
+      border-radius: 18px;
+      border: 1.5px solid var(--obs-border);
+      box-shadow: var(--obs-shadow);
+      position: relative;
+      background: transparent;
+    }
+
+    /* Animated Corner Accent Brackets on Cam Frame */
+    .cam-accent-tl, .cam-accent-br {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      pointer-events: none;
+    }
+    .cam-accent-tl {
+      top: -1.5px; left: -1.5px;
+      border-top: 2.5px solid var(--obs-accent);
+      border-left: 2.5px solid var(--obs-accent);
+      border-top-left-radius: 18px;
+    }
+    .cam-accent-br {
+      bottom: -1.5px; right: -1.5px;
+      border-bottom: 2.5px solid var(--obs-accent);
+      border-right: 2.5px solid var(--obs-accent);
+      border-bottom-right-radius: 18px;
+    }
+
+    /* Breathing Violet Rim Aura */
+    .cam-glow {
+      position: absolute;
+      inset: -2px;
+      border-radius: 19px;
+      border: 1.5px solid var(--obs-accent);
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    .cam-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      border-radius: 12px;
+      background: var(--obs-card);
+      box-shadow: var(--obs-shadow);
+    }
+
+    .cam-handle {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--obs-text);
+    }
+
+    .cam-platform {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--obs-accent);
+    }
+
+    /* Non-Clickable Animated Sponsor Rotator Card */
+    .sponsor-dock {
+      position: absolute;
+      width: 390px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      background: var(--obs-card);
+      box-shadow: var(--obs-shadow);
+      pointer-events: none;
+      user-select: none;
+      opacity: 0;
+    }
+    .sponsor-dock.pos-br { bottom: 38px; right: 44px; }
+    .sponsor-dock.pos-bl { bottom: 38px; left: 44px; }
+
+    .sponsor-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .sponsor-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--obs-text-muted);
+    }
+
+    .sponsor-handle {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--obs-accent);
+      background: var(--obs-pill-bg);
+      padding: 3px 9px;
+      border-radius: 9999px;
+    }
+
+    .sponsor-name {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--obs-text);
+      line-height: 1.2;
+    }
+
+    .sponsor-detail {
+      font-size: 12px;
+      color: var(--obs-text-muted);
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="corner-tick tl"></div>
+  <div class="corner-tick tr"></div>
+  <div class="corner-tick bl"></div>
+  <div class="corner-tick br"></div>
+
+  <header class="top-bar">
+    <div class="brand-pill" id="brandPill">
+      <div class="shine" id="shineA"></div>
+      <span class="uom-emblem-lockup">
+        <svg class="uom-pulse-svg" width="24" height="24" viewBox="0 0 64 64" fill="none">
+          <rect class="bar-primary" x="13" y="24" width="7.5" height="22" rx="3.75" />
+          <rect class="bar-primary" x="25" y="13" width="7.5" height="38" rx="3.75" />
+          <rect class="bar-accent" x="37" y="21" width="7.5" height="26" rx="3.75" />
+          <circle class="bar-accent" cx="51" cy="16" r="4.5" />
+        </svg>
+        <span class="uom-wordmark">uncompiled<span class="dot">.</span><span class="om">om</span></span>
+      </span>
+      <span class="divider"></span>
+      <span class="live-badge"><span class="live-dot"></span>LIVE</span>
+    </div>
+
+    <div class="topic-pill" id="topicPill">
+      <div class="shine" id="shineB"></div>
+      <span class="topic-label" id="gameLabel">PLAYING</span>
+      <span class="topic-text" id="topicText">Hollow Knight</span>
+    </div>
+  </header>
+
+  <aside class="cam-dock pos-bl" id="camDock">
+    <div class="cam-frame">
+      <div class="cam-glow" id="camGlow"></div>
+      <div class="cam-accent-tl"></div>
+      <div class="cam-accent-br"></div>
+    </div>
+    <div class="cam-footer">
+      <span class="cam-handle" id="handleText">@uncompiled.om</span>
+      <span class="cam-platform">KICK.COM</span>
+    </div>
+  </aside>
+
+  <aside class="sponsor-dock pos-br" id="sponsorDock" aria-hidden="true">
+    <div id="sponsorInner">
+      <div class="sponsor-top">
+        <span class="sponsor-eyebrow" id="sponsorEyebrow">SUPPORTED BY · PARTNER</span>
+        <span class="sponsor-handle" id="sponsorHandle">store.sowebuild.in</span>
+      </div>
+      <div class="sponsor-name" id="sponsorName">SoWeBuild.in</div>
+      <div class="sponsor-detail" id="sponsorDetail">Web, Apps &amp; Custom Software · The Job Search Book</div>
+    </div>
+  </aside>
+
+  <script>
+    const camDock = document.getElementById('camDock');
+    const sponsorDock = document.getElementById('sponsorDock');
+    let activeSponsors = [];
+    let sponsorIdx = 0;
+    let sponsorTimer = null;
+
+    function renderSponsor(s) {
+      if (!s) return;
+      document.getElementById('sponsorEyebrow').textContent = `SUPPORTED BY · ${s.badge}`;
+      document.getElementById('sponsorHandle').textContent = s.handle;
+      document.getElementById('sponsorName').textContent = s.name;
+      document.getElementById('sponsorDetail').textContent = s.detail;
+    }
+
+    function restartSponsorLoop(intervalSec) {
+      if (sponsorTimer) clearInterval(sponsorTimer);
+      if (activeSponsors.length === 0) return;
+      sponsorIdx = sponsorIdx % activeSponsors.length;
+      renderSponsor(activeSponsors[sponsorIdx]);
+      if (activeSponsors.length <= 1) return;
+      sponsorTimer = setInterval(() => {
+        sponsorIdx = (sponsorIdx + 1) % activeSponsors.length;
+        gsap.to('#sponsorInner', {
+          y: -6, opacity: 0, duration: 0.28, ease: 'power2.in',
+          onComplete: () => {
+            renderSponsor(activeSponsors[sponsorIdx]);
+            gsap.fromTo('#sponsorInner', { y: 8, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'expo.out' });
+          },
+        });
+      }, Math.max(3, intervalSec || 8) * 1000);
+    }
+
+    window.UOMStreamState.subscribe((state) => {
+      document.documentElement.setAttribute('data-theme', state.theme === 'light' ? 'light' : 'dark');
+      const validCam = ['bl', 'br', 'tr'].includes(state.camPos) ? state.camPos : 'bl';
+      camDock.className = `cam-dock pos-${validCam}`;
+      camDock.style.display = state.showCam === false ? 'none' : 'flex';
+      sponsorDock.className = `sponsor-dock pos-${validCam === 'br' ? 'bl' : 'br'}`;
+
+      const hasGame = Boolean(state.game && state.game.trim());
+      document.getElementById('gameLabel').textContent = hasGame ? 'PLAYING' : 'SESSION';
+      document.getElementById('topicText').textContent = hasGame
+        ? (state.title ? `${state.game} · ${state.title}` : state.game)
+        : (state.title || 'Live Session');
+      document.getElementById('handleText').textContent = state.handle || '@uncompiled.om';
+
+      activeSponsors = (state.sponsors || []).filter((s) => s.enabled !== false);
+      sponsorDock.style.display = state.showSponsors === false || activeSponsors.length === 0 ? 'none' : 'block';
+      restartSponsorLoop(state.sponsorIntervalSec);
+    });
+
+    // 60fps GPU-Only Entrance Choreography
+    const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+    tl.to('.corner-tick', { opacity: 0.7, duration: 0.6, stagger: 0.05 })
+      .fromTo('#brandPill', { y: -14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65 }, 0.1)
+      .fromTo('#topicPill', { y: -14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65 }, 0.18)
+      .fromTo('#camDock', { y: 18, scale: 0.97, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.75 }, 0.25)
+      .fromTo('#sponsorDock', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.75 }, 0.32);
+
+    // Subtle breathing rim glow on cam frame
+    gsap.to('#camGlow', {
+      opacity: 0.62,
+      duration: 2.8,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+    });
+
+    // Calm periodic shine sweep across pills every 11s
+    gsap.to(['#shineA', '#shineB'], {
+      x: '320%',
+      duration: 1.4,
+      ease: 'power2.inOut',
+      repeat: -1,
+      repeatDelay: 9.6,
+      stagger: 0.25,
+    });
+  </script>
+</body>
+</html>

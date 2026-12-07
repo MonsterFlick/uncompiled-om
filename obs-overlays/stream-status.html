@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <title>uncompiled.om — Stream Status OBS Scene (1920x1080)</title>
+  <link rel="stylesheet" href="shared/overlay-base.css">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <script src="shared/stream-state.js"></script>
+  <style>
+    body {
+      background: var(--obs-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .grid-lines {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, var(--obs-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--obs-grid) 1px, transparent 1px);
+      background-size: 80px 80px;
+      pointer-events: none;
+    }
+
+    .aura {
+      position: absolute;
+      top: -160px;
+      right: -100px;
+      width: 960px;
+      height: 960px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--obs-aura) 0%, transparent 68%);
+      pointer-events: none;
+    }
+
+    .aura-bl {
+      position: absolute;
+      bottom: -240px;
+      left: -140px;
+      width: 820px;
+      height: 820px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--obs-aura) 0%, transparent 70%);
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    .card {
+      position: relative;
+      z-index: 2;
+      width: 1640px;
+      height: 840px;
+      border-radius: 32px;
+      background: var(--obs-card);
+      box-shadow: var(--obs-shadow);
+      padding: 88px 104px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .top .uom-wordmark { font-size: 36px; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 22px;
+      border-radius: 9999px;
+      background: var(--obs-pill-bg);
+      border: 1px solid var(--obs-border);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--obs-accent);
+    }
+
+    .center { max-width: 1120px; }
+
+    .line-mask { overflow: hidden; }
+
+    .headline-1 {
+      font-size: 92px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.04;
+      color: var(--obs-text);
+    }
+
+    .headline-2 {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      font-size: 102px;
+      letter-spacing: -0.02em;
+      line-height: 1.04;
+      color: var(--obs-accent);
+    }
+
+    .meta-row {
+      margin-top: 34px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 24px;
+      border-radius: 9999px;
+      background: var(--obs-card-solid);
+      border: 1px solid var(--obs-border);
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--obs-text);
+    }
+
+    .sub-copy {
+      font-size: 22px;
+      line-height: 1.5;
+      color: var(--obs-text-muted);
+    }
+
+    .bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 26px;
+      border-top: 1px solid var(--obs-border);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--obs-text-muted);
+    }
+
+    /* Non-Clickable 3-Column Supported By Sponsor Row */
+    .sponsors-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .sponsors-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--obs-text-muted);
+    }
+
+    .sponsors-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .sponsor-card {
+      background: var(--obs-card-solid);
+      border: 1px solid var(--obs-border);
+      border-radius: 16px;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.45s var(--ease-ui);
+    }
+
+    .sponsor-card.is-active {
+      border-color: var(--obs-accent);
+    }
+
+    .sc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sc-name {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--obs-text);
+    }
+
+    .sc-handle {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--obs-accent);
+      background: var(--obs-pill-bg);
+      padding: 3px 10px;
+      border-radius: 9999px;
+    }
+
+    .sc-desc {
+      font-size: 13.5px;
+      color: var(--obs-text-muted);
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-lines"></div>
+  <div class="aura" id="aura"></div>
+  <div class="aura-bl"></div>
+
+  <main class="card" id="card">
+    <div class="top">
+      <span class="uom-emblem-lockup">
+        <svg class="uom-pulse-svg" id="statusPulse" width="38" height="38" viewBox="0 0 64 64" fill="none">
+          <rect class="bar-primary pulse-bar" x="13" y="24" width="7.5" height="22" rx="3.75" style="transform-origin: center 46px;" />
+          <rect class="bar-primary pulse-bar" x="25" y="13" width="7.5" height="38" rx="3.75" style="transform-origin: center 51px;" />
+          <rect class="bar-accent pulse-bar" x="37" y="21" width="7.5" height="26" rx="3.75" style="transform-origin: center 47px;" />
+          <circle class="bar-accent" cx="51" cy="16" r="4.5" />
+        </svg>
+        <span class="uom-wordmark">uncompiled<span class="dot">.</span><span class="om">om</span></span>
+      </span>
+      <span class="status-pill"><span class="live-dot"></span><span id="badgeText">STARTING SOON</span></span>
+    </div>
+
+    <div class="center">
+      <div class="line-mask"><div class="headline-1" id="line1">Starting soon.</div></div>
+      <div class="line-mask"><div class="headline-2" id="line2">Settling in for a calm session.</div></div>
+      <div class="meta-row">
+        <div class="timer-pill" id="timerPill" style="display:none;"><span id="timerDisplay">05:00</span></div>
+        <p class="sub-copy" id="subCopy">Audio check and workspace setup in progress.</p>
+      </div>
+    </div>
+
+    <section class="sponsors-section" aria-hidden="true">
+      <div class="sponsors-label">SUPPORTED BY</div>
+      <div class="sponsors-grid" id="sponsorsGrid"></div>
+    </section>
+
+    <div class="bottom">
+      <span>KICK.COM/UNCOMPILED-OM</span>
+      <span id="bottomHandle">@UNCOMPILED.OM</span>
+    </div>
+  </main>
+
+  <script>
+    const MODES = {
+      starting: {
+        badge: 'STARTING SOON',
+        line1: 'Starting soon.',
+        line2: 'Settling in for a calm session.',
+        sub: 'Audio check and workspace setup in progress.',
+      },
+      brb: {
+        badge: 'BE RIGHT BACK',
+        line1: 'Be right back.',
+        line2: 'Stepping away for a quick break.',
+        sub: 'Stream resumes shortly. Stay comfortable.',
+      },
+      ending: {
+        badge: 'STREAM ENDING',
+        line1: 'Thanks for watching.',
+        line2: 'See you on the next live stream.',
+        sub: 'Follow @uncompiled.om on Kick for the next session.',
+      },
+    };
+
+    let countdownTimer = null;
+    let sponsorCycleTimer = null;
+
+    function updateTimerDisplay(targetTs) {
+      const pill = document.getElementById('timerPill');
+      const disp = document.getElementById('timerDisplay');
+      if (countdownTimer) clearInterval(countdownTimer);
+      if (!targetTs) {
+        pill.style.display = 'none';
+        return;
+      }
+      pill.style.display = 'inline-flex';
+      const tick = () => {
+        const diffSec = Math.max(0, Math.round((targetTs - Date.now()) / 1000));
+        const m = String(Math.floor(diffSec / 60)).padStart(2, '0');
+        const s = String(diffSec % 60).padStart(2, '0');
+        disp.textContent = `${m}:${s}`;
+      };
+      tick();
+      countdownTimer = setInterval(tick, 1000);
+    }
+
+    function renderSponsors(list, show) {
+      const section = document.querySelector('.sponsors-section');
+      const grid = document.getElementById('sponsorsGrid');
+      if (sponsorCycleTimer) clearInterval(sponsorCycleTimer);
+      const active = (list || []).filter((s) => s.enabled !== false);
+      if (show === false || active.length === 0) {
+        section.style.display = 'none';
+        return;
+      }
+      section.style.display = 'flex';
+      grid.innerHTML = '';
+      grid.style.gridTemplateColumns = `repeat(${Math.min(3, active.length)}, 1fr)`;
+      active.forEach((s, idx) => {
+        const card = document.createElement('div');
+        card.className = `sponsor-card${idx === 0 ? ' is-active' : ''}`;
+        card.innerHTML = `
+          <div class="sc-top">
+            <span class="sc-name">${s.name}</span>
+            <span class="sc-handle">${s.handle}</span>
+          </div>
+          <div class="sc-desc">${s.detail}</div>
+        `;
+        grid.appendChild(card);
+      });
+
+      if (active.length > 1) {
+        let activeIdx = 0;
+        sponsorCycleTimer = setInterval(() => {
+          const cards = grid.querySelectorAll('.sponsor-card');
+          cards.forEach((c) => c.classList.remove('is-active'));
+          activeIdx = (activeIdx + 1) % cards.length;
+          cards[activeIdx].classList.add('is-active');
+        }, 6000);
+      }
+    }
+
+    window.UOMStreamState.subscribe((state) => {
+      document.documentElement.setAttribute('data-theme', state.theme === 'light' ? 'light' : 'dark');
+      const cfg = MODES[state.statusMode] || MODES.starting;
+      document.getElementById('badgeText').textContent = cfg.badge;
+      document.getElementById('line1').textContent = cfg.line1;
+      document.getElementById('line2').textContent = state.statusSubtitle || (state.game ? `${cfg.line2} · ${state.game}` : cfg.line2);
+      document.getElementById('subCopy').textContent = cfg.sub;
+      document.getElementById('bottomHandle').textContent = (state.handle || '@uncompiled.om').toUpperCase();
+      updateTimerDisplay(state.countdownTargetTs);
+      renderSponsors(state.sponsors, state.showSponsors);
+    });
+
+    const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+    tl.fromTo('#card', { scale: 0.97, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.85 })
+      .fromTo(['#line1', '#line2'], { yPercent: 110 }, { yPercent: 0, duration: 0.85, stagger: 0.1 }, 0.15)
+      .fromTo('.meta-row', { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65 }, 0.35)
+      .fromTo('.sponsor-card', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.09 }, 0.42);
+
+    gsap.to('#aura', {
+      scale: 1.12,
+      duration: 5.5,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+    });
+
+    // Calm ambient voice-bar breathing on status screens
+    gsap.to('.pulse-bar', {
+      scaleY: 0.72,
+      duration: 1.35,
+      stagger: { each: 0.22, repeat: -1, yoyo: true },
+      ease: 'sine.inOut',
+    });
+  </script>
+</body>
+</html>

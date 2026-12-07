@@ -1,0 +1,62 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "meta": {
+    "brand": "uncompiled.om",
+    "handle": "@uncompiled.om",
+    "platform": "Kick Live Streaming",
+    "channelUrl": "https://kick.com/uncompiled-om",
+    "version": "1.0.0",
+    "theme": "Electric Royal Violet on Warm Alabaster & Deep Aubergine Ink"
+  },
+  "color": {
+    "surface": {
+      "alabaster": { "value": "#FAF8F5", "role": "Primary light editorial canvas" },
+      "paper": { "value": "#F4F1EA", "role": "Warm secondary surface" },
+      "pure": { "value": "#FFFFFF", "role": "Elevated cards and badges" },
+      "lilac": { "value": "#F3EEFF", "role": "Pill fills and subtle callout tints" },
+      "lilacHover": { "value": "#E9DFFF", "role": "Interactive pill hover state" }
+    },
+    "ink": {
+      "primary": { "value": "#140E24", "role": "Deep Aubergine Ink. Primary dark stream surface & light-mode headings. Zero pure black." },
+      "elevated": { "value": "#1F1736", "role": "Dark stream cards & panels" },
+      "body": { "value": "#554B66", "role": "Body copy on Warm Alabaster" },
+      "muted": { "value": "#8A7FA0", "role": "Metadata, timestamps, subtle stream captions" }
+    },
+    "border": {
+      "hairline": { "value": "#E6DDF5", "role": "Light mode hairline rules" },
+      "subtle": { "value": "#F0EAF9", "role": "Subtle inner separators" },
+      "darkHairline": { "value": "#2F244D", "role": "Dark mode / OBS overlay hairline borders" }
+    },
+    "purple": {
+      "50": "#F8F5FF",
+      "100": "#F3EEFF",
+      "200": "#E4D7FE",
+      "300": "#CEB5FD",
+      "400": "#A78BFA",
+      "500": "#8B5CF6",
+      "600": "#7C3AED",
+      "700": "#6D28D9",
+      "800": "#5B21B6",
+      "900": "#4C1D95",
+      "950": "#2E1065",
+      "flare": "#9333EA"
+    },
+    "semantic": {
+      "live": { "fg": "#10B981", "bg": "#DCFCE7", "border": "#86EFAC" },
+      "warning": { "fg": "#D97706", "bg": "#FFFBEB", "border": "#FDE68A" },
+      "danger": { "fg": "#DC2626", "bg": "#FEF2F2", "border": "#FECACA" }
+    }
+  },
+  "typography": {
+    "families": {
+      "sans": "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      "serif": "'Instrument Serif', Georgia, serif",
+      "mono": "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace"
+    },
+    "wordmarkLockup": {
+      "prefix": { "text": "uncompiled", "family": "Plus Jakarta Sans", "weight": 800, "tracking": "-0.04em" },
+      "dot": { "text": ".", "color": "#7C3AED" },
+      "suffix": { "text": "om", "family": "Instrument Serif", "weight": 400, "style": "italic" }
+    }
+  }
+}

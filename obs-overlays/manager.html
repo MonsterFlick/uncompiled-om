@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>uncompiled.om — Stream Manager</title>
+  <link rel="stylesheet" href="../tokens/brand.tokens.css">
+  <script src="shared/stream-state.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+    body {
+      background: var(--uom-alabaster);
+      color: var(--uom-ink);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      padding: 28px 32px 48px;
+    }
+
+    .shell { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+
+    /* Header */
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+      padding-bottom: 18px; border-bottom: 1px solid var(--uom-hairline);
+    }
+    .brand-row { display: flex; align-items: center; gap: 14px; }
+    .wordmark { font-size: 24px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+    .wordmark .dot { color: var(--uom-royal-violet); }
+    .wordmark .om { font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: 1.12em; color: var(--uom-royal-violet); }
+    .pill-tag {
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--uom-deep-violet); background: var(--uom-lilac);
+      border: 1px solid var(--uom-hairline); padding: 5px 12px; border-radius: 9999px;
+    }
+    .sync-status {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+      color: #059669; background: #ECFDF5; border: 1px solid #A7F3D0;
+      padding: 6px 14px; border-radius: 9999px;
+    }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #10B981; }
+
+    /* Layout Grid */
+    .main-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 24px; align-items: start; }
+    @media (max-width: 1080px) { .main-grid { grid-template-columns: minmax(0, 1fr); } }
+
+    .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+    .card {
+      background: var(--uom-white); border: 1px solid var(--uom-hairline);
+      border-radius: 20px; padding: 22px 24px; box-shadow: var(--shadow-subtle);
+      display: flex; flex-direction: column; gap: 16px; min-width: 0;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .card-title { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+    .card-sub { font-size: 12.5px; color: var(--uom-charcoal); }
+
+    /* Form Controls */
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 640px) { .field-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+    label {
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--uom-muted);
+    }
+    input[type="text"], input[type="number"] {
+      width: 100%; padding: 10px 13px; border-radius: 10px;
+      border: 1px solid var(--uom-hairline); background: var(--uom-alabaster);
+      color: var(--uom-ink); font-family: var(--font-sans); font-size: 14px; font-weight: 500;
+      outline: none; transition: border-color 0.2s, background 0.2s;
+    }
+    input:focus { border-color: var(--uom-royal-violet); background: var(--uom-white); }
+
+    /* Chips & Segmented Buttons */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--uom-hairline);
+      background: var(--uom-alabaster); color: var(--uom-charcoal);
+      font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.18s;
+    }
+    .chip:hover { border-color: var(--uom-royal-violet); color: var(--uom-ink); }
+    .chip.active { background: var(--uom-ink); color: var(--uom-alabaster); border-color: var(--uom-ink); }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn {
+      padding: 9px 16px; border-radius: 9999px; border: 1px solid var(--uom-hairline);
+      background: var(--uom-white); color: var(--uom-ink);
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; cursor: pointer; transition: all 0.18s;
+    }
+    .btn:hover { border-color: var(--uom-royal-violet); background: var(--uom-lilac); }
+    .btn.primary { background: var(--uom-ink); color: var(--uom-alabaster); border-color: var(--uom-ink); }
+    .btn.primary:hover { background: var(--uom-deep-violet); border-color: var(--uom-deep-violet); }
+    .btn.violet { background: var(--uom-deep-violet); color: #FFFFFF; border-color: var(--uom-deep-violet); }
+    .btn.violet:hover { background: var(--uom-purple-800); }
+
+    .toggle-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+    .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+    .toggle input { accent-color: var(--uom-royal-violet); width: 16px; height: 16px; cursor: pointer; }
+
+    /* Sponsor Editor Rows */
+    .sponsor-list { display: flex; flex-direction: column; gap: 12px; }
+    .sp-item {
+      border: 1px solid var(--uom-hairline); border-radius: 14px; padding: 14px;
+      background: var(--uom-alabaster); display: flex; flex-direction: column; gap: 10px;
+    }
+    .sp-item-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .sp-mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .sp-mini-grid .full { grid-column: 1 / -1; }
+    .btn-del {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: #DC2626;
+      background: #FEF2F2; border: 1px solid #FECACA; padding: 4px 10px; border-radius: 9999px; cursor: pointer;
+    }
+
+    /* Live Preview Card */
+    .preview-card { position: sticky; top: 20px; }
+    .preview-frame-wrap {
+      width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden;
+      border: 1px solid var(--uom-hairline);
+      background: repeating-conic-gradient(#EFECE6 0% 25%, #FAF8F5 0% 50%) 50% / 20px 20px;
+      position: relative;
+    }
+    .preview-frame-wrap iframe {
+      position: absolute; top: 0; left: 0;
+      width: 1920px; height: 1080px; border: 0;
+      transform-origin: 0 0; pointer-events: none;
+    }
+    .url-box {
+      font-family: var(--font-mono); font-size: 11px; color: var(--uom-charcoal);
+      background: var(--uom-alabaster); border: 1px solid var(--uom-hairline);
+      border-radius: 10px; padding: 10px 12px; word-break: break-all; line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-row">
+        <svg width="30" height="30" viewBox="0 0 64 64" fill="none">
+          <rect x="13" y="24" width="7.5" height="22" rx="3.75" fill="#140E24"/>
+          <rect x="25" y="13" width="7.5" height="38" rx="3.75" fill="#140E24"/>
+          <rect x="37" y="21" width="7.5" height="26" rx="3.75" fill="#7C3AED"/>
+          <circle cx="51" cy="16" r="4.5" fill="#7C3AED"/>
+        </svg>
+        <div class="wordmark">uncompiled<span class="dot">.</span><span class="om">om</span></div>
+        <span class="pill-tag">STREAM MANAGER</span>
+      </div>
+      <div class="btn-row">
+        <span class="sync-status"><span class="sync-dot"></span><span id="syncText">LIVE SYNC READY</span></span>
+        <button class="btn" id="resetBtn" type="button">Reset Defaults</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- LEFT CONTROLS -->
+      <div class="col">
+        <!-- 1. Game & Session Info -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Game &amp; Session Info</h2>
+              <p class="card-sub">Updates Gameplay + Cam and Just Chatting overlays instantly.</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Quick Game / Activity Presets</label>
+            <div class="chips" id="gamePresets">
+              <button type="button" class="chip" data-game="Hollow Knight">Hollow Knight</button>
+              <button type="button" class="chip" data-game="Valorant">Valorant</button>
+              <button type="button" class="chip" data-game="Elden Ring">Elden Ring</button>
+              <button type="button" class="chip" data-game="GTA V">GTA V</button>
+              <button type="button" class="chip" data-game="Just Chatting">Just Chatting</button>
+              <button type="button" class="chip" data-game="">Clear Game</button>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="inGame">Current Game / Activity</label>
+              <input id="inGame" type="text" placeholder="e.g. Hollow Knight">
+            </div>
+            <div class="field">
+              <label for="inTitle">Session Note / Title</label>
+              <input id="inTitle" type="text" placeholder="e.g. Late Night Session">
+            </div>
+            <div class="field">
+              <label for="inTagline">Footer Tagline</label>
+              <input id="inTagline" type="text" placeholder="Live. Unedited. Real time.">
+            </div>
+            <div class="field">
+              <label for="inHandle">Channel Handle</label>
+              <input id="inHandle" type="text" placeholder="@uncompiled.om">
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Layout, Theme & Status Screen -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Layout, Theme &amp; Status Screen</h2>
+              <p class="card-sub">Switch dark/light mode, webcam corner, and countdown timer.</p>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label>Overlay Theme</label>
+              <div class="chips" id="themeChips">
+                <button type="button" class="chip" data-theme="dark">Dark Aubergine</button>
+                <button type="button" class="chip" data-theme="light">Warm Alabaster</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Webcam Position</label>
+              <div class="chips" id="camChips">
+                <button type="button" class="chip" data-cam="bl">Bottom Left</button>
+                <button type="button" class="chip" data-cam="br">Bottom Right</button>
+                <button type="button" class="chip" data-cam="tr">Top Right</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <label class="toggle"><input type="checkbox" id="chkCam"> Show Webcam Frame</label>
+            <label class="toggle"><input type="checkbox" id="chkSponsors"> Show Sponsors</label>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label>Status Scene Mode</label>
+              <div class="chips" id="modeChips">
+                <button type="button" class="chip" data-mode="starting">Starting Soon</button>
+                <button type="button" class="chip" data-mode="brb">Be Right Back</button>
+                <button type="button" class="chip" data-mode="ending">Stream Ending</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="inMins">Countdown Timer (Minutes)</label>
+              <div class="btn-row">
+                <input id="inMins" type="number" min="1" max="120" style="width:90px;">
+                <button type="button" class="btn violet" id="startTimerBtn">Start Timer</button>
+                <button type="button" class="btn" id="clearTimerBtn">Hide</button>
+              </div>
+            </div>
+            <div class="field full">
+              <label for="inStatusSub">Optional Custom Status Subtitle</label>
+              <input id="inStatusSub" type="text" placeholder="Leave blank for automatic mode subtitle">
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Sponsors Editor -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Sponsors (Non-Clickable Video Cards)</h2>
+              <p class="card-sub">Edit, toggle, or add partners displayed across all scenes.</p>
+            </div>
+            <button type="button" class="btn primary" id="addSponsorBtn">+ Add Sponsor</button>
+          </div>
+
+          <div class="field" style="max-width:220px;">
+            <label for="inInterval">Rotation Interval (Seconds)</label>
+            <input id="inInterval" type="number" min="3" max="60">
+          </div>
+
+          <div class="sponsor-list" id="sponsorList"></div>
+        </section>
+      </div>
+
+      <!-- RIGHT LIVE PREVIEW -->
+      <div class="col">
+        <section class="card preview-card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Live Scene Preview</h2>
+              <p class="card-sub">Add the HTML file in OBS Browser Source (1920x1080, 60 FPS) and dock this Manager via View -> Docks -> Custom Browser Docks.</p>
+            </div>
+          </div>
+
+          <div class="chips" id="sceneTabs">
+            <button type="button" class="chip active" data-scene="gameplay-cam.html">Gameplay + Cam</button>
+            <button type="button" class="chip" data-scene="just-chatting.html">Just Chatting</button>
+            <button type="button" class="chip" data-scene="stream-status.html">Stream Status</button>
+          </div>
+
+          <div class="preview-frame-wrap" id="previewWrap">
+            <iframe id="previewFrame" src="gameplay-cam.html"></iframe>
+          </div>
+
+          <div class="field">
+            <label>Direct OBS Browser Source Path / Query URL</label>
+            <div class="url-box" id="urlBox"></div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="copyUrlBtn">Copy Scene URL</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let state = window.UOMStreamState.loadRaw();
+    let activeScene = 'gameplay-cam.html';
+
+    const elGame = document.getElementById('inGame');
+    const elTitle = document.getElementById('inTitle');
+    const elTagline = document.getElementById('inTagline');
+    const elHandle = document.getElementById('inHandle');
+    const elMins = document.getElementById('inMins');
+    const elStatusSub = document.getElementById('inStatusSub');
+    const elInterval = document.getElementById('inInterval');
+    const chkCam = document.getElementById('chkCam');
+    const chkSponsors = document.getElementById('chkSponsors');
+    const sponsorList = document.getElementById('sponsorList');
+    const previewWrap = document.getElementById('previewWrap');
+    const previewFrame = document.getElementById('previewFrame');
+    const urlBox = document.getElementById('urlBox');
+
+    function scaleIframe() {
+      const scale = previewWrap.clientWidth / 1920;
+      previewFrame.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', scaleIframe);
+    setTimeout(scaleIframe, 50);
+
+    function flashSaved(msg = 'SYNCED LIVE') {
+      const el = document.getElementById('syncText');
+      el.textContent = msg;
+      clearTimeout(window.__syncTimer);
+      window.__syncTimer = setTimeout(() => { el.textContent = 'LIVE SYNC READY'; }, 1400);
+    }
+
+    function updateUrlBox() {
+      const base = window.location.href.replace(/manager\.html.*$/, activeScene);
+      const q = new URLSearchParams();
+      q.set('theme', state.theme);
+      if (activeScene === 'gameplay-cam.html') q.set('cam', state.camPos);
+      if (activeScene === 'stream-status.html') q.set('mode', state.statusMode);
+      if (state.game) q.set('game', state.game);
+      if (state.title) q.set('title', state.title);
+      urlBox.textContent = `${base}?${q.toString()}`;
+    }
+
+    function syncInputsFromState() {
+      elGame.value = state.game || '';
+      elTitle.value = state.title || '';
+      elTagline.value = state.tagline || '';
+      elHandle.value = state.handle || '';
+      elMins.value = state.countdownMins || 5;
+      elStatusSub.value = state.statusSubtitle || '';
+      elInterval.value = state.sponsorIntervalSec || 8;
+      chkCam.checked = state.showCam !== false;
+      chkSponsors.checked = state.showSponsors !== false;
+
+      document.querySelectorAll('#gamePresets .chip').forEach((c) => {
+        c.classList.toggle('active', c.dataset.game === (state.game || ''));
+      });
+      document.querySelectorAll('#themeChips .chip').forEach((c) => {
+        c.classList.toggle('active', c.dataset.theme === state.theme);
+      });
+      document.querySelectorAll('#camChips .chip').forEach((c) => {
+        c.classList.toggle('active', c.dataset.cam === state.camPos);
+      });
+      document.querySelectorAll('#modeChips .chip').forEach((c) => {
+        c.classList.toggle('active', c.dataset.mode === state.statusMode);
+      });
+
+      renderSponsorEditor();
+      updateUrlBox();
+    }
+
+    function commit(partial) {
+      state = window.UOMStreamState.save(partial);
+      syncInputsFromState();
+      flashSaved();
+    }
+
+    function renderSponsorEditor() {
+      sponsorList.innerHTML = '';
+      (state.sponsors || []).forEach((s, idx) => {
+        const item = document.createElement('div');
+        item.className = 'sp-item';
+        item.innerHTML = `
+          <div class="sp-item-top">
+            <label class="toggle">
+              <input type="checkbox" ${s.enabled !== false ? 'checked' : ''} data-sp-toggle="${idx}">
+              <span>${s.name || 'Sponsor'}</span>
+            </label>
+            <button type="button" class="btn-del" data-sp-del="${idx}">Remove</button>
+          </div>
+          <div class="sp-mini-grid">
+            <div class="field">
+              <label>Name</label>
+              <input type="text" value="${(s.name || '').replace(/"/g, '&quot;')}" data-sp-field="name" data-sp-idx="${idx}">
+            </div>
+            <div class="field">
+              <label>Handle / URL</label>
+              <input type="text" value="${(s.handle || '').replace(/"/g, '&quot;')}" data-sp-field="handle" data-sp-idx="${idx}">
+            </div>
+            <div class="field">
+              <label>Badge</label>
+              <input type="text" value="${(s.badge || '').replace(/"/g, '&quot;')}" data-sp-field="badge" data-sp-idx="${idx}">
+            </div>
+            <div class="field">
+              <label>Description</label>
+              <input type="text" value="${(s.detail || '').replace(/"/g, '&quot;')}" data-sp-field="detail" data-sp-idx="${idx}">
+            </div>
+          </div>
+        `;
+        sponsorList.appendChild(item);
+      });
+    }
+
+    sponsorList.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.dataset.spToggle !== undefined) {
+        const idx = Number(t.dataset.spToggle);
+        const next = state.sponsors.map((s, i) => (i === idx ? { ...s, enabled: t.checked } : s));
+        commit({ sponsors: next });
+      }
+    });
+
+    sponsorList.addEventListener('input', (e) => {
+      const t = e.target;
+      if (t.dataset.spField) {
+        const idx = Number(t.dataset.spIdx);
+        const field = t.dataset.spField;
+        const next = state.sponsors.map((s, i) => (i === idx ? { ...s, [field]: t.value } : s));
+        state = window.UOMStreamState.save({ sponsors: next });
+        flashSaved();
+      }
+    });
+
+    sponsorList.addEventListener('click', (e) => {
+      const del = e.target.dataset.spDel;
+      if (del !== undefined) {
+        const idx = Number(del);
+        const next = state.sponsors.filter((_, i) => i !== idx);
+        commit({ sponsors: next });
+      }
+    });
+
+    document.getElementById('addSponsorBtn').addEventListener('click', () => {
+      const next = [
+        ...(state.sponsors || []),
+        { id: `sp-${Date.now()}`, enabled: true, badge: 'PARTNER', name: 'New Partner', detail: 'Short description', handle: '@handle' },
+      ];
+      commit({ sponsors: next });
+    });
+
+    // Wire inputs
+    elGame.addEventListener('input', (e) => commit({ game: e.target.value }));
+    elTitle.addEventListener('input', (e) => commit({ title: e.target.value }));
+    elTagline.addEventListener('input', (e) => commit({ tagline: e.target.value }));
+    elHandle.addEventListener('input', (e) => commit({ handle: e.target.value }));
+    elStatusSub.addEventListener('input', (e) => commit({ statusSubtitle: e.target.value }));
+    elInterval.addEventListener('input', (e) => commit({ sponsorIntervalSec: Math.max(3, Number(e.target.value) || 8) }));
+    chkCam.addEventListener('change', (e) => commit({ showCam: e.target.checked }));
+    chkSponsors.addEventListener('change', (e) => commit({ showSponsors: e.target.checked }));
+
+    document.getElementById('gamePresets').addEventListener('click', (e) => {
+      if (e.target.dataset.game !== undefined) commit({ game: e.target.dataset.game });
+    });
+    document.getElementById('themeChips').addEventListener('click', (e) => {
+      if (e.target.dataset.theme) commit({ theme: e.target.dataset.theme });
+    });
+    document.getElementById('camChips').addEventListener('click', (e) => {
+      if (e.target.dataset.cam) commit({ camPos: e.target.dataset.cam });
+    });
+    document.getElementById('modeChips').addEventListener('click', (e) => {
+      if (e.target.dataset.mode) commit({ statusMode: e.target.dataset.mode });
+    });
+
+    document.getElementById('startTimerBtn').addEventListener('click', () => {
+      const mins = Math.max(1, Number(elMins.value) || 5);
+      commit({ countdownMins: mins, countdownTargetTs: Date.now() + mins * 60 * 1000 });
+    });
+    document.getElementById('clearTimerBtn').addEventListener('click', () => {
+      commit({ countdownTargetTs: null });
+    });
+
+    document.getElementById('sceneTabs').addEventListener('click', (e) => {
+      if (!e.target.dataset.scene) return;
+      activeScene = e.target.dataset.scene;
+      document.querySelectorAll('#sceneTabs .chip').forEach((c) => {
+        c.classList.toggle('active', c.dataset.scene === activeScene);
+      });
+      previewFrame.src = activeScene;
+      updateUrlBox();
+    });
+
+    document.getElementById('copyUrlBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(urlBox.textContent);
+        flashSaved('COPIED URL');
+      } catch {
+        flashSaved('SELECT & COPY URL');
+      }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state = window.UOMStreamState.reset();
+      syncInputsFromState();
+      flashSaved('RESET TO DEFAULTS');
+    });
+
+    syncInputsFromState();
+  </script>
+</body>
+</html>

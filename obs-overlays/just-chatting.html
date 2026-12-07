@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <title>uncompiled.om — Just Chatting / Desk Cam OBS Overlay (1920x1080)</title>
+  <link rel="stylesheet" href="shared/overlay-base.css">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <script src="shared/stream-state.js"></script>
+  <style>
+    /* Full backdrop EXCEPT transparent camera and chat safe zones */
+    body {
+      position: relative;
+      background: transparent;
+    }
+
+    /* Backdrop Matte Frame using SVG Mask for crisp rounded transparent cutouts */
+    .stage-bg {
+      position: absolute;
+      inset: 0;
+      background: var(--obs-bg);
+      z-index: 0;
+      -webkit-mask: url(#stage-cutout-mask);
+      mask: url(#stage-cutout-mask);
+    }
+
+    .grid-lines {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, var(--obs-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--obs-grid) 1px, transparent 1px);
+      background-size: 80px 80px;
+      pointer-events: none;
+    }
+
+    .aura {
+      position: absolute;
+      top: -220px;
+      right: -120px;
+      width: 960px;
+      height: 960px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--obs-aura) 0%, transparent 68%);
+      pointer-events: none;
+    }
+
+    /* Top Editorial Bar */
+    .header {
+      position: absolute;
+      top: 48px;
+      left: 64px;
+      right: 64px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 5;
+      opacity: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .header-left .uom-wordmark { font-size: 30px; }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      background: var(--obs-card);
+      box-shadow: var(--obs-shadow);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .topic-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 24px;
+      border-radius: 9999px;
+      background: var(--obs-card);
+      box-shadow: var(--obs-shadow);
+    }
+
+    .topic-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--obs-accent);
+    }
+
+    .topic-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--obs-text);
+    }
+
+    /* Main 16:9 Camera Frame Border (1248 x 702 = 16:9) */
+    .main-cam-border {
+      position: absolute;
+      top: 152px;
+      left: 64px;
+      width: 1248px;
+      height: 702px;
+      border: 1.5px solid var(--obs-border);
+      border-radius: 20px;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .cam-corner-tl, .cam-corner-br {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+    }
+    .cam-corner-tl {
+      top: -1.5px; left: -1.5px;
+      border-top: 2.5px solid var(--obs-accent);
+      border-left: 2.5px solid var(--obs-accent);
+      border-top-left-radius: 20px;
+    }
+    .cam-corner-br {
+      bottom: -1.5px; right: -1.5px;
+      border-bottom: 2.5px solid var(--obs-accent);
+      border-right: 2.5px solid var(--obs-accent);
+      border-bottom-right-radius: 20px;
+    }
+
+    /* Right-Hand Chat Safe Zone Border (504 x 702) */
+    .chat-border {
+      position: absolute;
+      top: 152px;
+      left: 1352px;
+      width: 504px;
+      height: 702px;
+      border: 1.5px solid var(--obs-border);
+      border-radius: 20px;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .chat-label {
+      position: absolute;
+      top: -13px;
+      left: 24px;
+      padding: 4px 14px;
+      border-radius: 9999px;
+      background: var(--obs-card-solid);
+      border: 1px solid var(--obs-border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--obs-accent);
+    }
+
+    /* Bottom Footer Strip */
+    .footer {
+      position: absolute;
+      bottom: 48px;
+      left: 64px;
+      right: 64px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      border-radius: 16px;
+      background: var(--obs-card);
+      box-shadow: var(--obs-shadow);
+      z-index: 5;
+      opacity: 0;
+    }
+
+    .footer-tagline {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 26px;
+      color: var(--obs-accent);
+    }
+
+    .footer-meta {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--obs-text-muted);
+    }
+
+    .footer-meta strong { color: var(--obs-text); }
+
+    /* Non-Clickable Inline Sponsor Rotator */
+    .footer-sponsor {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 18px;
+      border-radius: 9999px;
+      background: var(--obs-pill-bg);
+      border: 1px solid var(--obs-border);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .fs-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--obs-accent);
+    }
+
+    .fs-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--obs-text);
+    }
+
+    .fs-detail {
+      font-size: 13px;
+      color: var(--obs-text-muted);
+    }
+
+    .fs-handle {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--obs-accent);
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <mask id="stage-cutout-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080">
+        <rect x="0" y="0" width="1920" height="1080" fill="white" />
+        <rect x="64" y="152" width="1248" height="702" rx="20" fill="black" />
+        <rect x="1352" y="152" width="504" height="702" rx="20" fill="black" />
+      </mask>
+    </defs>
+  </svg>
+
+  <div class="stage-bg">
+    <div class="grid-lines"></div>
+    <div class="aura" id="aura"></div>
+  </div>
+
+  <header class="header" id="header">
+    <div class="header-left">
+      <span class="uom-emblem-lockup">
+        <svg class="uom-pulse-svg" width="32" height="32" viewBox="0 0 64 64" fill="none">
+          <rect class="bar-primary" x="13" y="24" width="7.5" height="22" rx="3.75" />
+          <rect class="bar-primary" x="25" y="13" width="7.5" height="38" rx="3.75" />
+          <rect class="bar-accent" x="37" y="21" width="7.5" height="26" rx="3.75" />
+          <circle class="bar-accent" cx="51" cy="16" r="4.5" />
+        </svg>
+        <span class="uom-wordmark">uncompiled<span class="dot">.</span><span class="om">om</span></span>
+      </span>
+      <span class="live-pill"><span class="live-dot"></span>LIVE ON KICK</span>
+    </div>
+    <div class="topic-card">
+      <span class="topic-tag">SESSION</span>
+      <span class="topic-title" id="topicText">Just Chatting · Open Desk</span>
+    </div>
+  </header>
+
+  <div class="main-cam-border" id="camBorder">
+    <div class="cam-corner-tl"></div>
+    <div class="cam-corner-br"></div>
+  </div>
+
+  <div class="chat-border" id="chatBorder">
+    <span class="chat-label">LIVE CHAT</span>
+  </div>
+
+  <footer class="footer" id="footer">
+    <span class="footer-tagline" id="footerTagline">Live. Unedited. Real time.</span>
+    <div class="footer-sponsor" id="jcSponsor" aria-hidden="true">
+      <span class="fs-tag">SPONSOR</span>
+      <span class="fs-name" id="jcName">SoWeBuild.in</span>
+      <span class="fs-detail" id="jcDetail">Web, Apps &amp; Custom Software · The Job Search Book</span>
+      <span class="fs-handle" id="jcHandle">store.sowebuild.in</span>
+    </div>
+    <div class="footer-meta">
+      <span><strong id="footerHandle">@uncompiled.om</strong></span>
+      <span>kick.com/uncompiled-om</span>
+    </div>
+  </footer>
+
+  <script>
+    const jcSponsor = document.getElementById('jcSponsor');
+    let activeSponsors = [];
+    let sIdx = 0;
+    let sTimer = null;
+
+    function setJcSponsor(s) {
+      if (!s) return;
+      document.getElementById('jcName').textContent = s.name;
+      document.getElementById('jcDetail').textContent = s.detail;
+      document.getElementById('jcHandle').textContent = s.handle;
+    }
+
+    function restartJcSponsors(intervalSec) {
+      if (sTimer) clearInterval(sTimer);
+      if (activeSponsors.length === 0) return;
+      sIdx = sIdx % activeSponsors.length;
+      setJcSponsor(activeSponsors[sIdx]);
+      if (activeSponsors.length <= 1) return;
+      sTimer = setInterval(() => {
+        sIdx = (sIdx + 1) % activeSponsors.length;
+        gsap.to('#jcSponsor', {
+          opacity: 0, y: -4, duration: 0.25, ease: 'power2.in',
+          onComplete: () => {
+            setJcSponsor(activeSponsors[sIdx]);
+            gsap.fromTo('#jcSponsor', { opacity: 0, y: 5 }, { opacity: 1, y: 0, duration: 0.4, ease: 'expo.out' });
+          },
+        });
+      }, Math.max(3, intervalSec || 8) * 1000);
+    }
+
+    window.UOMStreamState.subscribe((state) => {
+      document.documentElement.setAttribute('data-theme', state.theme === 'light' ? 'light' : 'dark');
+      const hasGame = Boolean(state.game && state.game.trim());
+      document.getElementById('topicText').textContent = hasGame && state.title
+        ? `${state.game} · ${state.title}`
+        : (state.title || state.game || 'Just Chatting · Open Desk');
+      document.getElementById('footerTagline').textContent = state.tagline || 'Live. Unedited. Real time.';
+      document.getElementById('footerHandle').textContent = state.handle || '@uncompiled.om';
+
+      activeSponsors = (state.sponsors || []).filter((s) => s.enabled !== false);
+      jcSponsor.style.display = state.showSponsors === false || activeSponsors.length === 0 ? 'none' : 'inline-flex';
+      restartJcSponsors(state.sponsorIntervalSec);
+    });
+
+    const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+    tl.fromTo('#header', { y: -16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65 })
+      .fromTo(['#camBorder', '#chatBorder'], { scale: 0.985, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.75, stagger: 0.08 }, 0.12)
+      .fromTo('#footer', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65 }, 0.2);
+
+    gsap.to('#aura', {
+      scale: 1.08,
+      duration: 5.5,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+    });
+  </script>
+</body>
+</html>

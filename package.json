@@ -1,0 +1,15 @@
+{
+  "name": "@uncompiled-om/brand-kit",
+  "version": "1.0.0",
+  "description": "Self-contained brand identity, outlined vector logos, Kick streaming kit, and animated 60fps OBS Browser Source overlays for uncompiled.om.",
+  "private": true,
+  "scripts": {
+    "build:brand": "node scripts/build-brand-kit.mjs",
+    "build:all": "npm run build:brand"
+  },
+  "dependencies": {
+    "opentype.js": "^1.3.4"
+  },
+  "author": "uncompiled.om",
+  "license": "UNLICENSED"
+}

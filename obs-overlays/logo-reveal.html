@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <title>uncompiled.om — GSAP Logo Reveal</title>
+  <link rel="stylesheet" href="shared/overlay-base.css">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <style>
+    body {
+      background: var(--obs-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .grid-lines {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, var(--obs-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--obs-grid) 1px, transparent 1px);
+      background-size: 80px 80px;
+      pointer-events: none;
+    }
+
+    .aura {
+      position: absolute;
+      width: 680px;
+      height: 680px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--obs-aura) 0%, transparent 68%);
+      transform: scale(0.6);
+      opacity: 0;
+    }
+
+    .stage {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .mask { overflow: hidden; }
+
+    .wordmark-wrap .uom-wordmark { font-size: 96px; }
+
+    .tagline {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 38px;
+      color: var(--obs-accent);
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--obs-text-muted);
+      background: var(--obs-card);
+      box-shadow: var(--obs-shadow);
+      padding: 10px 22px;
+      border-radius: 9999px;
+      opacity: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-lines"></div>
+  <div class="aura" id="aura"></div>
+
+  <div class="stage">
+    <svg class="uom-pulse-svg" width="84" height="84" viewBox="0 0 64 64" fill="none">
+      <rect class="bar-primary reveal-bar" x="13" y="24" width="7.5" height="22" rx="3.75" style="transform-origin: center 46px;" />
+      <rect class="bar-primary reveal-bar" x="25" y="13" width="7.5" height="38" rx="3.75" style="transform-origin: center 51px;" />
+      <rect class="bar-accent reveal-bar" x="37" y="21" width="7.5" height="26" rx="3.75" style="transform-origin: center 47px;" />
+      <circle class="bar-accent" id="revealDot" cx="51" cy="16" r="4.5" style="transform-origin: 51px 16px;" />
+    </svg>
+    <div class="mask wordmark-wrap">
+      <div class="uom-wordmark" id="wordmark">uncompiled<span class="dot">.</span><span class="om">om</span></div>
+    </div>
+    <div class="mask">
+      <div class="tagline" id="tagline">Live. Unedited. Real time.</div>
+    </div>
+    <div class="pill" id="pill">KICK.COM/UNCOMPILED-OM</div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    document.documentElement.setAttribute('data-theme', params.get('theme') === 'light' ? 'light' : 'dark');
+
+    const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+    tl.to('#aura', { scale: 1.05, opacity: 1, duration: 1.2 })
+      .fromTo('.reveal-bar', { scaleY: 0, opacity: 0 }, { scaleY: 1, opacity: 1, duration: 0.7, stagger: 0.08 }, 0.08)
+      .fromTo('#revealDot', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(1.7)' }, 0.34)
+      .fromTo('#wordmark', { yPercent: 115 }, { yPercent: 0, duration: 0.9 }, 0.22)
+      .fromTo('#tagline', { yPercent: 115 }, { yPercent: 0, duration: 0.85 }, 0.36)
+      .fromTo('#pill', { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, 0.5);
+  </script>
+</body>
+</html>
