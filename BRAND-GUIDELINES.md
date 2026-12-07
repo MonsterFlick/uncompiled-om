@@ -111,7 +111,11 @@ Add as **Browser Source** in OBS (`Width: 1920`, `Height: 1080`, `60 FPS`, **Loc
 
 ## 6. Next.js Live Stream Studio, Stinger & Social Generator
 
-### A. Next.js Stream Studio (`studio/`, Port `3456`)
+### A. 1-Click OBS Import & Windows Launcher
+- **`start-studio.bat`:** Double-click to launch the Next.js Stream Studio (`http://0.0.0.0:3456`) and open `/dashboard`.
+- **`npm run build:obs`:** Generates `obs-overlays/uncompiled-om-obs-collection.json` and installs `uncompiled_om_Studio.json` directly into OBS Studio (`%APPDATA%\obs-studio\basic\scenes\`) with all 3 scenes (`01 · Starting / BRB / Ending`, `02 · Gameplay + Cam`, `03 · Just Chatting`), exact `1920×1080` coordinates, and the `550 ms` `uncompiled · Pulse Wipe` stinger.
+
+### B. Next.js Stream Studio (`studio/`, Port `3456`)
 Run `npm run studio:dev` (or `npm run studio:build && npm run studio:start`) to launch the LAN-accessible Stream Studio on `http://0.0.0.0:3456`:
 - **Phone / PC Remote (`/dashboard`):** Displays your local Wi-Fi URL so you can control OBS scenes (`obs-websocket-js` v5), mic mute, game/title, countdown timer, uptime clock, 1-click lower-third shoutouts, live Kick chat, test alerts, and sponsors from your phone while gaming.
 - **Live SSE Browser Sources:** `/overlay/gameplay`, `/overlay/chatting`, `/overlay/status`, `/overlay/chat` (`504×702`), `/overlay/alerts`, plus webhook receiver `POST /api/kick/webhook`.

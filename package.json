@@ -7,7 +7,8 @@
     "build:brand": "node scripts/build-brand-kit.mjs",
     "build:stinger": "node scripts/build-stinger.mjs",
     "build:social": "node scripts/build-social.cjs",
-    "build:all": "npm run build:brand && npm run build:stinger && npm run build:social",
+    "build:obs": "node scripts/build-obs-collection.mjs",
+    "build:all": "npm run build:brand && npm run build:stinger && npm run build:social && npm run build:obs",
     "studio:dev": "npm --prefix studio run dev",
     "studio:build": "npm --prefix studio run build",
     "studio:start": "npm --prefix studio run start"
